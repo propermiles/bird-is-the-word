@@ -22,6 +22,7 @@ Games are saved to `games.json` (or `DATA_FILE`) and deleted after 24 hours with
 - `public/engine.js`: rules, scoring and the game's name (`NAME`)
 - `server.js`: links, live updates, saving
 - `public/ui.js`, `public/style.css`: screens
+- The judge, moods and bird antics are in `public/ui.js` (`ANTICS`) and `public/style.css`
 - `npm test`: rule tests
 
 `public/qrcode.js` is qrcode-generator 1.4.4 by Kazuhiko Arase (MIT).

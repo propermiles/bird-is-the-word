@@ -101,22 +101,23 @@ test('out of tries pays nothing', () => {
   assert.equal(score(g, m[0]), 0);
 });
 
-test('host can count a near match, and side bets are topped up once', () => {
+test('the judge can count a near match, and side bets are topped up once', () => {
   const g = setup(); go(g);
   const [s1] = sides(g), m = [...g.mains];
   both(g, 'grey', 'gray', ['gray']);
   assert.equal(score(g, s1), 1);
   next(g); say(g, m[0], 'stone');
-  E.act(g, g.host, { type: 'count' }, env, 100);
+  for (const id of g.players.map((p) => p.id)) if (id !== g.judge) bad(() => E.act(g, id, { type: 'count' }, env, 100), /Only the judge/);
+  E.act(g, g.judge, { type: 'count' }, env, 100);
   assert.equal(score(g, s1), 3);
-  bad(() => E.act(g, g.host, { type: 'count' }, env, 100), /nothing/);
+  bad(() => E.act(g, g.judge, { type: 'count' }, env, 100), /nothing/);
   next(g);
   assert.equal(score(g, m[0]), 10);
 });
 
 test('host actions are host only', () => {
   const g = setup(); go(g);
-  for (const type of ['skip', 'remove', 'add', 'count', 'again']) bad(() => E.act(g, 'p2', { type }, env, 0), /Only the host/);
+  for (const type of ['skip', 'remove', 'add', 'again']) bad(() => E.act(g, 'p2', { type }, env, 0), /Only the host/);
   bad(() => E.act(g, 'p1', { type: 'constructor' }, env, 0), /Unknown/);
 });
 
@@ -151,4 +152,31 @@ test('turns are shared evenly and whole games finish with one winner', () => {
     E.act(g, g.host, { type: 'again' }, env, 0);
     assert.equal(g.phase, 'break');
   }
+});
+
+test('judge is a side player, rotates, and survives removal', () => {
+  const g = setup(5);
+  for (let i = 0; i < 50; i++) {
+    assert.ok(!g.next.includes(g.nextJudge));
+    E.act(g, g.host, { type: 'skip' }, env, 0);
+  }
+  const j = g.players.map((p) => p.judged);
+  assert.ok(Math.max(...j) - Math.min(...j) <= 3, j.join());
+  while (g.nextJudge === g.host) E.act(g, g.host, { type: 'skip' }, env, 0);
+  go(g);
+  const old = g.judge;
+  E.act(g, g.host, { type: 'remove', id: old }, env, 0);
+  assert.ok(g.judge && g.judge !== old && !g.mains.includes(g.judge));
+});
+
+test('two players have no judge, so the host rules, even on the last try', () => {
+  const g = setup(2, { tries: 3 }); go(g);
+  assert.equal(g.judge, null);
+  for (const n of [1, 2]) { both(g, 'a' + n, 'b' + n); next(g); }
+  both(g, 'grey', 'gray');
+  E.tick(g, env, 11999);
+  assert.equal(g.phase, 'reveal');
+  E.act(g, g.host, { type: 'count' }, env, 11999);
+  next(g);
+  assert.equal(g.result.points, 1);
 });

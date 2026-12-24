@@ -7,7 +7,7 @@ window.UI = (() => {
   // Update the page in place, so typing isn't interrupted when someone else does something.
   // An element with data-k is replaced outright when its key changes.
   function morph(from, to) {
-    for (const { name } of [...from.attributes]) if (!to.hasAttribute(name)) from.removeAttribute(name);
+    for (const { name } of [...from.attributes]) if (name !== 'data-act' && !to.hasAttribute(name)) from.removeAttribute(name);
     for (const { name, value } of to.attributes) if (from.getAttribute(name) !== value) from.setAttribute(name, value);
     const next = [...to.childNodes];
     next.forEach((n, i) => {
@@ -26,12 +26,89 @@ window.UI = (() => {
     morph(root, box);
   }
 
-  const EYES = '<div class="eyes"><i></i><i></i><s></s></div>';
+  // ---------- birds ----------
+  // data-m is a lasting mood set by the screen. data-act is a passing antic set by the timer below.
+  const FACE = '<div class="eyes"><i></i><i></i><s></s><s></s></div>';
+  const WINGS = '<i class="wing l"></i><i class="wing r"></i>';
   const TUFT = '<svg class="tuft" viewBox="0 0 60 30" aria-hidden="true"><path d="M8 30C2 18 4 8 12 4c2 8 6 12 11 14C22 9 27 2 35 0c0 8 2 13 5 17 3-5 8-8 14-8-4 6-5 13-6 21z"/></svg>';
+  const WIG = `<svg class="tuft wig" viewBox="0 0 80 50" aria-hidden="true"><path d="M14 48V26a26 22 0 0 1 52 0v22z"/>${
+    [[12, 28], [12, 42], [68, 28], [68, 42], [20, 14], [34, 7], [48, 7], [61, 14]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9"/>`).join('')}</svg>`;
+  const mood = (m) => m ? ` data-m="${m}"` : '';
   const word = (w) => `<div class="word" style="--len:${Math.max(4, ...String(w).split(/[\s-]+/).map((x) => x.length))}">${esc(w)}</div>`;
-  const bubble = (side, w, name, status, locked) => `
-    <div class="who ${side}${locked ? ' lock' : ''}"><div class="bub">${TUFT}${EYES}${w ? word(w) : ''}</div>
+  const bubble = (side, w, name, status, m) => `
+    <div class="who ${side}"><div class="bub bird"${mood(m)}>${TUFT}${WINGS}${FACE}${w ? word(w) : ''}</div>
     <b>${esc(name)}${status ? `<small>${status}</small>` : ''}</b></div>`;
+  const pairBird = (inside) => `<div class="nest"><div class="bub bird" data-m="cheer">${TUFT}${WINGS}<div class="pair">${FACE}<div class="b">${FACE}</div></div>${inside}</div></div>`;
+  const shout = (w) => `${String(w).toUpperCase()} IS THE WORD!`;
+  // Letters bounce one after another; words stay whole when the line wraps.
+  const wave = (text) => {
+    let i = 0;
+    const words = text.split(' ');
+    return `<div class="wave" role="heading" aria-level="1" aria-label="${esc(text)}" style="--len:${Math.max(6, ...words.map((x) => x.length))}">${words.map((x) =>
+      `<span aria-hidden="true">${[...x].map((c) => `<i style="--i:${i++}">${esc(c)}</i>`).join('')}</span>`).join(' ')}</div>`;
+  };
+
+  const calm = matchMedia('(prefers-reduced-motion:reduce)');
+  const ANTICS = { blink: 350, wink: 900, look: 1800, hop: 900, flap: 1300, tilt: 1500, dance: 2400, peck: 1300, laugh: 1900, yawn: 2000, roll: 1500, tall: 1500, shiver: 1000, spin: 1000, think: 2200 };
+  function perform(bird, act, ms) {
+    if (!bird || calm.matches) return;
+    bird.dataset.act = act;
+    setTimeout(() => { if (bird.dataset.act === act) delete bird.dataset.act; }, ms);
+  }
+  setInterval(() => {
+    if (document.hidden) return;
+    const names = Object.keys(ANTICS);
+    for (const b of document.querySelectorAll('.bird:not([data-m]):not([data-act])')) {
+      if (Math.random() > 0.3) continue;
+      const act = Math.random() < 0.25 ? 'blink' : names[Math.floor(Math.random() * names.length)];
+      perform(b, act, ANTICS[act]);
+    }
+  }, 900);
+
+  // Paper bits and flying point numbers, thrown from `from` and kept inside `root`.
+  function confetti(root, from, label, big) {
+    if (calm.matches || document.hidden) return;
+    const box = root.getBoundingClientRect(), at = (from || root).getBoundingClientRect();
+    const top = Math.max(0, box.top), w = box.width, h = Math.min(innerHeight, box.bottom) - top;
+    if (w < 1 || h < 1) return;
+    const c = document.createElement('canvas'), k = Math.min(2, devicePixelRatio || 1);
+    c.width = w * k; c.height = h * k;
+    c.style.cssText = `position:fixed;left:${box.left}px;top:${top}px;width:${w}px;height:${h}px;pointer-events:none;z-index:20`;
+    document.body.append(c);
+    const x = c.getContext('2d'), rnd = (a, b) => a + Math.random() * (b - a);
+    const ox = at.left + at.width / 2 - box.left, oy = Math.min(h, Math.max(0, at.top + at.height / 2 - top));
+    const colors = ['#e2321f', '#2450e6', '#20123a', '#ffffff', '#ff8ac2', '#0c8f6b'];
+    const count = big ? 110 : 26, labels = big ? 12 : 4;
+    const bits = Array.from({ length: count }, (_, i) => ({
+      x: ox + rnd(-20, 20), y: oy, vx: rnd(-1, 1) * (big ? 520 : 260), vy: -rnd(200, big ? 900 : 520),
+      a: rnd(0, 6), va: i < labels ? rnd(-1.5, 1.5) : rnd(-9, 9), s: i < labels ? rnd(26, big ? 54 : 32) * Math.min(1, 4 / label.length) : rnd(7, 14),
+      text: i < labels ? label : '', color: i < labels ? ['#e2321f', '#2450e6', '#20123a'][i % 3] : colors[i % colors.length],
+    }));
+    let last = performance.now(), age = 0;
+    (function frame(now) {
+      const dt = Math.min(0.04, Math.max(0, now - last) / 1000);
+      last = now; age += dt;
+      x.setTransform(k, 0, 0, k, 0, 0);
+      x.clearRect(0, 0, w, h);
+      x.globalAlpha = Math.min(1, Math.max(0, 3.2 - age));
+      x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+      for (const b of bits) {
+        b.vy += 900 * dt; b.vx *= 1 - 0.9 * dt; b.vy *= 1 - 0.7 * dt;
+        b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.va * dt;
+        x.save();
+        x.translate(b.x, b.y);
+        x.rotate(b.text ? Math.sin(b.a) * 0.4 : b.a);
+        x.fillStyle = b.color;
+        if (b.text) {
+          x.font = `${b.s}px "Bagel Fat One","Arial Black",sans-serif`;
+          x.strokeStyle = '#fff'; x.lineWidth = 6;
+          x.strokeText(b.text, 0, 0); x.fillText(b.text, 0, 0);
+        } else x.fillRect(-b.s / 2, -b.s / 4, b.s, b.s / 2);
+        x.restore();
+      }
+      if (age < 3.2 && c.isConnected) requestAnimationFrame(frame); else c.remove();
+    })(last);
+  }
 
   // ---------- create a game ----------
   function home(root, { names, onCreate, open = false }) {
@@ -108,7 +185,21 @@ window.UI = (() => {
 
     const board = () => `<ol class="board">${[...v.players].sort((a, b) => b.score - a.score).map((p) => `
       <li style="--w:${Math.min(100, p.score / v.settings.target * 100)}%"><span>${esc(p.name)}${p.id === v.you ? ' (you)' : ''}</span><b>${p.score}</b></li>`).join('')}</ol>`;
-    const strip = () => `<p class="strip">${v.players.map((p) => `<span>${esc(p.name)} <b>${p.score}</b></span>`).join('')}</p>`;
+    const PLUMAGE = ['#ff8ac2', '#0c8f6b', '#8b4a1f', '#ffffff', '#20123a', '#ff7a1a', '#7fc7ff', '#b5179e', '#5b6b00', '#c9b28a'];
+    const perch = () => {
+      const h = v.phase === 'reveal' ? v.history.at(-1) : null, rest = v.players.filter((p) => !v.mains.includes(p.id));
+      return `<ul class="perch" aria-label="Scores">${v.players.map((p) => {
+        const main = v.mains.indexOf(p.id);
+        const color = main === 0 ? 'var(--red)' : main === 1 ? 'var(--blue)' : PLUMAGE[rest.indexOf(p) % PLUMAGE.length];
+        const won = h && (h.calls.some((c) => c.id === p.id && c.pts) || (h.match && main >= 0));
+        return `<li style="--c:${color}"><div class="chick bird"${mood(won ? 'cheer' : p.online ? '' : 'sleep')}>${p.id === v.judge ? WIG : TUFT}${WINGS}${FACE}</div>
+          <span>${esc(name(p.id))}</span><b data-k="${p.score}">${p.score}</b></li>`;
+      }).join('')}</ul>`;
+    };
+    const judgeCard = (id) => id === v.you ? `<section class="judge"><div class="chick bird">${WIG}${WINGS}${FACE}</div>
+        <div><h2>You are the judge</h2><p>${v.canCount ? 'Did they basically say the same thing?' : 'You still bet. If they say nearly the same thing, you decide if it counts.'}</p></div>
+        ${v.canCount ? '<button class="btn" data-do="act" data-type="count">Close enough!</button>' : ''}</section>`
+      : v.canCount ? '<button class="btn light" data-do="act" data-type="count">Close enough, count it</button>' : '';
     const top = (text) => `<header class="top"><p>${text}</p><button class="mini" data-do="menu">${v.host ? 'Host menu' : 'Rules'}</button></header>`;
 
     function seats() {
@@ -142,37 +233,37 @@ window.UI = (() => {
     function breakScreen() {
       const [a, b] = v.next, mine = v.next.includes(v.you), r = v.result;
       const h = v.history.at(-1);
-      const head = !r ? 'First up' : r.matched ? `“${esc(h.words[0])}”! ${esc(list(v.mains.map(P)))} get ${pts(r.points)} each`
+      const head = !r ? 'First up' : r.matched ? `${esc(shout(h.words[0]))} ${esc(list(v.mains.map(P)))} get ${pts(r.points)} each`
         : `Out of tries. No points for ${esc(list(v.mains.map(P)))}`;
       const waiting = v.next.filter((id) => !v.ready.includes(id));
       const st = (id) => v.ready.includes(id) ? 'Ready' : 'Not ready yet';
       return `${top(v.round ? `After round ${v.round}` : `First to ${v.settings.target}`)}
         <h1 class="title">${r || !v.round ? head : 'Next round'}</h1>
         ${v.tiebreak ? `<p class="sub">It’s a tie at the top, so play on until someone leads.</p>` : r ? '<p class="sub">Next up:</p>' : ''}
-        <div class="duo">${bubble('a', '', name(a), st(a), !v.ready.includes(a))}${bubble('b', '', name(b), st(b), !v.ready.includes(b))}</div>
+        <div class="duo">${bubble('a', '', name(a), st(a), v.ready.includes(a) ? 'excited' : 'sleep')}${bubble('b', '', name(b), st(b), v.ready.includes(b) ? 'excited' : 'sleep')}</div>
         ${mine && !v.ready.includes(v.you) ? '<button class="btn" data-do="act" data-type="ready">I’m ready</button>'
           : `<p class="sub center">${mine ? '' : 'You’re betting from the side. '}Waiting for ${esc(list(waiting.map(P)))}.</p>`}
-        ${v.round ? board() : ''}`;
+        ${v.nextJudge === v.you ? judgeCard(v.nextJudge) : v.nextJudge ? `<p class="center"><b>${esc(P(v.nextJudge))}</b> is the judge.</p>` : ''}
+        ${v.round ? board() : perch()}`;
     }
 
     const calls = (h) => h.calls.length ? `<ul class="calls">${h.calls.map((c) =>
-      `<li class="${c.pts ? 'hit' : ''}"><b>${esc(name(c.id))}</b> bet “${esc(c.word)}”${c.pts ? ` <b>+${c.pts}</b>` : ''}</li>`).join('')}</ul>` : '';
+      `<li data-call="${c.id}" class="${c.pts ? 'hit' : ''}"><b>${esc(name(c.id))}</b> bet “${esc(c.word)}”${c.pts ? ` <b>+${c.pts}</b>` : ''}</li>`).join('')}</ul>` : '';
     const past = (skipLast) => {
       const hs = v.history.slice(0, skipLast ? -1 : undefined).reverse();
       return hs.length ? `<ol class="past" aria-label="Words so far">${hs.map((h) => `<li><span>${h.n}</span><div>${esc(h.words[0])}</div><div>${esc(h.words[1])}</div></li>`).join('')}</ol>` : '';
     };
     const pips = (n) => `<div class="pips" aria-hidden="true">${Array.from({ length: v.settings.tries }, (_, i) => `<i class="${i + 1 < n ? 'used' : i + 1 === n ? 'now' : ''}"></i>`).join('')}</div>`;
-    const countBtn = () => v.canCount ? '<button class="btn light" data-do="act" data-type="count">Close enough, count it as a match</button>' : '';
 
     function revealScreen() {
       const h = v.history.at(-1), [a, b] = v.mains;
       const win = v.settings.tries - h.n + 1, last = h.n >= v.settings.tries;
       return `${top(`Round ${v.round}, try ${h.n} of ${v.settings.tries}`)}${pips(h.n)}
-        ${h.match ? `<div class="one" data-k="m${h.n}"><div class="bub">${TUFT}<div class="pair">${EYES}<div class="b">${EYES}</div></div>${word(h.words[0])}</div>
-            <h1 class="title center">They said the same thing!</h1><p class="sub center">${esc(list([a, b].map(P)))} get ${pts(win)} each.</p></div>`
+        ${h.match ? `<div class="one" data-k="m${h.n}">${pairBird(wave(shout(h.words[0])))}
+            <p class="sub center">${h.judge ? `${h.judge === v.you ? 'You' : esc(P(h.judge))} ruled it close enough. ` : ''}${esc(list([a, b].map(P)))} get ${pts(win)} each.</p></div>`
           : `<div class="duo pop" data-k="r${h.n}">${bubble('a', h.words[0], name(a))}${bubble('b', h.words[1], name(b))}</div>
-            <p class="sub center">${last ? 'That was the last try.' : 'Not the same. Now find the word between them.'}</p>`}
-        ${calls(h)}${countBtn()}${past(true)}${strip()}`;
+            <p class="sub center">${last ? v.judge ? 'That was the last try. Judge, any mercy?' : 'That was the last try.' : 'Not the same. Now find the word between them.'}</p>`}
+        ${calls(h)}${h.match ? '' : judgeCard(v.judge)}${past(!h.judge)}${perch()}`;
     }
 
     function playScreen() {
@@ -193,11 +284,11 @@ window.UI = (() => {
       const bets = v.players.filter((p) => !v.mains.includes(p.id) && v.locked.includes(p.id)).length;
       const sides = v.players.length - v.mains.length;
       return `${top(`Try ${v.n} of ${v.settings.tries}, worth ${v.worth}`)}${pips(v.n)}
-        <div class="duo" data-k="t${v.round}-${v.n}">${bubble('a', last?.words[0], name(a), st(a), v.locked.includes(a))}${bubble('b', last?.words[1], name(b), st(b), v.locked.includes(b))}</div>
+        <div class="duo" data-k="t${v.round}-${v.n}">${bubble('a', last?.words[0], name(a), st(a), v.locked.includes(a) ? 'smug' : '')}${bubble('b', last?.words[1], name(b), st(b), v.locked.includes(b) ? 'smug' : '')}</div>
         ${lastcall ? `<p class="center sub">Words are locked. Bets close in <span class="clock" data-clock></span></p>` : ''}
         <section class="say">${box}</section>
         ${sides ? `<p class="note">${bets} of ${sides} side ${sides === 1 ? 'bet' : 'bets'} in.</p>` : ''}
-        ${countBtn()}${past()}${strip()}`;
+        ${judgeCard(v.judge)}${past()}${perch()}`;
     }
 
     function overScreen() {
@@ -205,7 +296,7 @@ window.UI = (() => {
       const head = duo ? `You two did it in ${v.round} ${v.round === 1 ? 'round' : 'rounds'}!`
         : v.winners.includes(v.you) ? 'You win!' : `${esc(list(v.winners.map(P)))} wins!`;
       const best = v.winners.map(P)[0] || '';
-      return `${top('Game over')}<div class="one"><div class="bub">${TUFT}<div class="pair">${EYES}<div class="b">${EYES}</div></div>${word(duo ? 'Same!' : best)}</div></div>
+      return `${top('Game over')}<div class="one">${pairBird(word(duo ? 'Same!' : best))}</div>
         <h1 class="title center">${head}</h1>${board()}
         ${v.host ? '<button class="btn" data-do="act" data-type="again">Play again</button>' : `<p class="sub center">${esc(P(v.hostId))} can start another game.</p>`}`;
     }
@@ -220,6 +311,7 @@ window.UI = (() => {
         <section class="card"><h2>How it works</h2><p>Two players each lock in a word, then both are shown. Using those two words, they try to say the same thing next. They have ${s.tries} tries.</p>
           <p>A match on the first try pays both ${pts(s.tries)}, and one less each try after that.</p>
           <p>Side players bet on every try: ${pts(s.sidePts)} for calling a word either player says, ${pts(s.matchPts)} for calling the word they match on.</p>
+          <p>One side player is the judge each round. They bet too, and they decide if two different answers are close enough to count.</p>
           <p>No word can be used twice in a round. ${s.compounds ? 'Combining earlier words is allowed.' : 'Combining earlier words isn’t allowed.'} Plurals, capitals and spaces don’t matter.</p>
           <p>First to ${s.target} wins.</p></section></div>`;
     }
@@ -277,18 +369,36 @@ window.UI = (() => {
       run({ type: 'say', word: f.elements.word.value, round: v.round, n: v.n });
     };
 
+    // Every phone shows the same reactions, picked from the round and try.
+    function react() {
+      const h = v.history.at(-1), on = key;
+      const later = (ms, fn) => setTimeout(() => { if (key === on && !menu) fn(); }, ms);
+      if (v.phase === 'reveal' && h.match) later(350, () => confetti(root, root.querySelector('.one .bub'), `+${v.settings.tries - h.n + 1}`, true));
+      if (v.phase === 'reveal' && !h.match) later(1000, () => {
+        const kinds = ['laugh', 'facepalm', 'shock', 'roll', 'shrug'], x = v.round * 7 + h.n * 3;
+        const [a, b] = root.querySelectorAll('.duo .bird');
+        perform(a, kinds[x % 5], 3600);
+        perform(b, kinds[(x + 1 + (x % 4)) % 5], 3600);
+      });
+      if (v.phase === 'reveal') h.calls.forEach((c, i) => {
+        if (c.pts) later(1200 + i * 250, () => confetti(root, root.querySelector(`[data-call="${c.id}"]`), `+${c.pts}`, c.id === v.you));
+      });
+      if (v.phase === 'over') for (const ms of [300, 1500, 2700]) later(ms, () => confetti(root, root.querySelector('.one .bub'), 'WINNER', true));
+    }
+
     draw();
     return {
       update(view) {
         lost = '';
         v = view;
         until = view.msLeft == null ? null : performance.now() + view.msLeft;
-        const k = `${v.phase === 'lastcall' ? 'typing' : v.phase}|${v.round}|${v.n}`;
+        const k = `${v.phase === 'lastcall' ? 'typing' : v.phase}|${v.round}|${v.n}|${!!v.history.at(-1)?.match}`;
         const fresh = k !== key;
         // Who joined last decides whose code the lobby shows, unless the host picked one.
         if (v.phase === 'lobby' && openQr && v.players.find((p) => p.id === openQr)?.joined) openQr = null;
         if (fresh) { key = k; editing = false; if (!menu) error = ''; }
         draw();
+        if (fresh && !menu) react();
         if (fresh && !menu) {
           this.onscreen?.();
           if (v.phase === 'typing' && this.autofocus) root.querySelector('[name=word]')?.focus({ preventScroll: true });

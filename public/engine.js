@@ -9,6 +9,7 @@
   const MAX_PLAYERS = 12;
   const LAST_CALL_MS = 10000; // side players' final window once both words are locked
   const REVEAL_MS = 6000;
+  const RULING_MS = 12000; // longer after a missed last try, so the judge can still save it
 
   class GameError extends Error {}
   const fail = (msg) => { throw new GameError(msg); };
@@ -63,7 +64,7 @@
   }
 
   const newPlayer = (g, name, token) => ({
-    id: 'p' + (++g.nextId), token, name, score: 0, played: 0, joined: false, online: false,
+    id: 'p' + (++g.nextId), token, name, score: 0, played: 0, judged: 0, joined: false, online: false,
   });
 
   function create({ names, settings }, env) {
@@ -114,6 +115,18 @@
     g.pairs[k] = (g.pairs[k] || 0) + 1;
     g.next = env.random() < 0.5 ? [a.id, b.id] : [b.id, a.id];
     g.ready = [];
+    g.nextJudge = pickJudge(g, g.next, env);
+  }
+
+  // Whoever has judged least. The judge still bets. Two-player games have no judge, so the host rules.
+  function pickJudge(g, pair, env) {
+    const free = g.players.filter((p) => !pair.includes(p.id));
+    if (!free.length) return null;
+    const least = Math.min(...free.map((p) => p.judged || 0));
+    const pool = free.filter((p) => (p.judged || 0) === least);
+    const judge = pool[Math.floor(env.random() * pool.length)];
+    judge.judged = least + 1;
+    return judge.id;
   }
 
   function toBreak(g, env, result) {
@@ -127,7 +140,8 @@
   function startRound(g) {
     g.round++;
     g.mains = g.next;
-    g.next = null;
+    g.judge = g.nextJudge;
+    g.next = g.nextJudge = null;
     g.ready = [];
     g.history = [];
     g.result = null;
@@ -160,7 +174,7 @@
     scoreCalls(g, h);
     g.words = {};
     g.phase = 'reveal';
-    g.deadline = now + REVEAL_MS;
+    g.deadline = now + (!h.match && h.n >= g.settings.tries ? RULING_MS : REVEAL_MS);
   }
 
   function endRound(g, env) {
@@ -205,17 +219,9 @@
   const canCount = (g) => ['reveal', 'typing', 'lastcall'].includes(g.phase)
     && g.history.length > 0 && !g.history[g.history.length - 1].match;
 
+  const ruler = (g) => g.judge || g.host;
+
   const hostActions = {
-    // The pair said the same thing but spelled it differently (grey / gray).
-    count(g, _a, env, now) {
-      if (!canCount(g)) fail('There is nothing to count right now.');
-      const h = g.history[g.history.length - 1];
-      h.match = true;
-      scoreCalls(g, h);
-      g.words = {};
-      g.phase = 'reveal';
-      g.deadline = now + REVEAL_MS;
-    },
     start(g, _a, env) {
       if (g.phase !== 'lobby') return;
       const here = g.players.filter((p) => p.joined);
@@ -231,6 +237,7 @@
       if (g.players.length >= MAX_PLAYERS) fail(`Up to ${MAX_PLAYERS} players.`);
       const p = newPlayer(g, cleanName(a.name, g.players.map((x) => x.name)), env.token());
       p.played = Math.min(...g.players.map((x) => x.played));
+      p.judged = Math.min(...g.players.map((x) => x.judged || 0));
       g.players.push(p);
     },
     remove(g, a, env, now) {
@@ -240,6 +247,8 @@
       if (g.players.length <= 2) fail('You need at least two players.');
       g.players = g.players.filter((x) => x !== p);
       delete g.words[p.id];
+      if (g.judge === p.id) g.judge = pickJudge(g, g.mains, env);
+      if (g.nextJudge === p.id) g.nextJudge = pickJudge(g, g.next, env);
       if (g.phase === 'lobby') maybeBegin(g, env);
       else if (g.phase === 'over') g.winners = g.winners.filter((id) => id !== p.id);
       else if (g.phase === 'break') { if (g.next.includes(p.id)) pickPair(g, env); g.mains = g.mains.filter((id) => id !== p.id); }
@@ -248,13 +257,25 @@
     },
     again(g, _a, env) {
       if (g.phase !== 'over') return;
-      for (const p of g.players) { p.score = 0; p.played = 0; }
-      Object.assign(g, { round: 0, pairs: {}, mains: [], history: [], winners: null, tiebreak: false });
+      for (const p of g.players) { p.score = 0; p.played = 0; p.judged = 0; }
+      Object.assign(g, { round: 0, pairs: {}, mains: [], judge: null, history: [], winners: null, tiebreak: false });
       toBreak(g, env, null);
     },
   };
 
   const playerActions = {
+    // Close enough: the pair meant the same thing but said it differently (grey / gray).
+    count(g, me, _a, env, now) {
+      if (me.id !== ruler(g)) fail('Only the judge can do that.');
+      if (!canCount(g)) fail('There is nothing to count right now.');
+      const h = g.history[g.history.length - 1];
+      h.match = true;
+      h.judge = me.id;
+      scoreCalls(g, h);
+      g.words = {};
+      g.phase = 'reveal';
+      g.deadline = now + REVEAL_MS;
+    },
     ready(g, me, _a) {
       if (g.phase !== 'break' || !g.next.includes(me.id)) return;
       if (!g.ready.includes(me.id)) g.ready.push(me.id);
@@ -310,7 +331,8 @@
       mains: g.mains, next: g.next || null, ready: g.ready,
       locked: Object.keys(g.words), yourWord: g.words[me.id] || null,
       history: g.history, result: g.result, winners: g.winners, tiebreak: g.tiebreak,
-      canCount: host && canCount(g),
+      judge: g.judge || null, nextJudge: g.nextJudge || null,
+      canCount: me.id === ruler(g) && canCount(g),
       msLeft: g.deadline === null ? null : Math.max(0, g.deadline - now),
     };
   }
