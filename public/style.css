@@ -20,6 +20,7 @@ button{cursor:pointer;touch-action:manipulation}
 .btn{display:block;width:100%;min-height:54px;padding:12px 18px;border:0;border-radius:18px;background:var(--ink);color:#fff;font:400 21px/1.1 var(--display);box-shadow:0 5px 0 #0006}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #0006}
 .btn[disabled]{opacity:.55;cursor:default}
+a.btn{text-decoration:none;display:flex;align-items:center;justify-content:center}
 .btn.light{background:var(--paper);color:var(--ink);font:700 16px/1.2 var(--text);min-height:46px;box-shadow:0 3px 0 #0002}
 .mini{flex:none;min-height:44px;padding:6px 14px;border:0;border-radius:12px;background:#20123a14;font-weight:700;white-space:nowrap}
 .mini.bad{background:var(--red);color:#fff}

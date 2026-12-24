@@ -180,3 +180,19 @@ test('two players have no judge, so the host rules, even on the last try', () =>
   next(g);
   assert.equal(g.result.points, 1);
 });
+
+test('host can end early: the leader wins, ties are shared, no points means no winner', () => {
+  let g = setup();
+  bad(() => E.act(g, 'p2', { type: 'end' }, env, 0), /Only the host/);
+  E.act(g, g.host, { type: 'end' }, env, 0);
+  assert.deepEqual([g.phase, g.winners], ['over', []]);
+  E.act(g, g.host, { type: 'again' }, env, 0);
+  assert.equal(E.viewFor(g, g.host, 0).ended, false);
+  go(g); both(g, 'apple', 'sauce', ['apple']);
+  const s1 = sides(g)[0];
+  E.act(g, g.host, { type: 'end' }, env, 0);
+  assert.deepEqual([g.phase, g.winners, g.deadline], ['over', [s1], null]);
+  g = setup(); go(g); both(g, 'jar', 'jar'); next(g);
+  E.act(g, g.host, { type: 'end' }, env, 0);
+  assert.equal(g.winners.length, 2);
+});

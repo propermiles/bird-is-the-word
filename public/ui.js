@@ -293,12 +293,13 @@ window.UI = (() => {
 
     function overScreen() {
       const duo = v.players.length === 2;
-      const head = duo ? `You two did it in ${v.round} ${v.round === 1 ? 'round' : 'rounds'}!`
+      const none = !v.winners.length;
+      const head = none ? 'Nobody scored. The birds win.' : v.winners.length > 1 && !duo ? `${esc(list(v.winners.map(P)))} tie!` : v.ended && duo ? `You two got ${pts(v.players[0].score)}!` : duo ? `You two did it in ${v.round} ${v.round === 1 ? 'round' : 'rounds'}!`
         : v.winners.includes(v.you) ? 'You win!' : `${esc(list(v.winners.map(P)))} wins!`;
       const best = v.winners.map(P)[0] || '';
-      return `${top('Game over')}<div class="one">${pairBird(word(duo ? 'Same!' : best))}</div>
+      return `${top('Game over')}<div class="one">${pairBird(word(none ? 'Squawk' : duo ? 'Same!' : v.winners.length > 1 ? 'Tie!' : best))}</div>
         <h1 class="title center">${head}</h1>${board()}
-        ${v.host ? '<button class="btn" data-do="act" data-type="again">Play again</button>' : `<p class="sub center">${esc(P(v.hostId))} can start another game.</p>`}`;
+        ${v.host ? '<button class="btn" data-do="act" data-type="again">Play again</button><a class="btn light center" href="/" data-new>Set up a new game</a>' : `<p class="sub center">${esc(P(v.hostId))} can start another game.</p>`}`;
     }
 
     function menuSheet() {
@@ -307,7 +308,8 @@ window.UI = (() => {
         ${v.host ? `<section class="card"><h2>Players</h2>${seats()}
           ${v.players.length < Engine.MAX_PLAYERS ? `<form class="row" data-add><input class="field" id="add-${v.you}" name="name" maxlength="16" autocomplete="off" aria-label="New player" placeholder="Someone new"><button class="mini">Add</button></form>` : ''}
           ${error ? `<p class="err" role="alert">${esc(error)}</p>` : ''}</section>
-          ${v.phase !== 'over' ? `<button class="btn light" data-do="skip">${sure === 'skip' ? 'Really skip? Tap again' : 'Skip to a new pair'}</button>` : ''}` : ''}
+          ${!['lobby', 'over'].includes(v.phase) ? `<button class="btn light" data-do="skip">${sure === 'skip' ? 'Really skip? Tap again' : 'Skip to a new pair'}</button>
+            <button class="btn light" data-do="end">${sure === 'end' ? 'Really end it? Tap again' : 'End game'}</button>` : ''}` : ''}
         <section class="card"><h2>How it works</h2><p>Two players each lock in a word, then both are shown. Using those two words, they try to say the same thing next. They have ${s.tries} tries.</p>
           <p>A match on the first try pays both ${pts(s.tries)}, and one less each try after that.</p>
           <p>Side players bet on every try: ${pts(s.sidePts)} for calling a word either player says, ${pts(s.matchPts)} for calling the word they match on.</p>
@@ -357,7 +359,7 @@ window.UI = (() => {
       if (what === 'qr') { const on = b.textContent === 'Hide code'; openQr = on ? '' : id; copied = ''; }
       if (what === 'edit') editing = true;
       if (what === 'remove') { if (was === id) return run({ type: 'remove', id }); sure = id; }
-      if (what === 'skip') { if (was === 'skip') { menu = false; openQr = null; return run({ type: 'skip' }); } sure = 'skip'; }
+      if (what === 'skip' || what === 'end') { if (was === what) { menu = false; openQr = null; return run({ type: what }); } sure = what; }
       draw();
       if (what === 'edit') root.querySelector('[name=word]').focus();
       if (what === 'menu') root.querySelector('.screen').scrollIntoView();
@@ -383,7 +385,7 @@ window.UI = (() => {
       if (v.phase === 'reveal') h.calls.forEach((c, i) => {
         if (c.pts) later(1200 + i * 250, () => confetti(root, root.querySelector(`[data-call="${c.id}"]`), `+${c.pts}`, c.id === v.you));
       });
-      if (v.phase === 'over') for (const ms of [300, 1500, 2700]) later(ms, () => confetti(root, root.querySelector('.one .bub'), 'WINNER', true));
+      if (v.phase === 'over' && v.winners.length) for (const ms of [300, 1500, 2700]) later(ms, () => confetti(root, root.querySelector('.one .bub'), 'WINNER', true));
     }
 
     draw();

@@ -233,6 +233,15 @@
       if (g.phase === 'lobby' || g.phase === 'over') fail('There is no round to skip.');
       toBreak(g, env, null);
     },
+    // Stop early: whoever is ahead wins, and nobody does if there are no points yet.
+    end(g) {
+      if (g.phase === 'lobby' || g.phase === 'over') fail('There is no game to end.');
+      const top = leaders(g);
+      Object.assign(g, {
+        phase: 'over', winners: top[0].score ? top.map((p) => p.id) : [], ended: true,
+        result: null, deadline: null, words: {}, next: null, nextJudge: null, ready: [], tiebreak: false,
+      });
+    },
     add(g, a, env) {
       if (g.players.length >= MAX_PLAYERS) fail(`Up to ${MAX_PLAYERS} players.`);
       const p = newPlayer(g, cleanName(a.name, g.players.map((x) => x.name)), env.token());
@@ -258,7 +267,7 @@
     again(g, _a, env) {
       if (g.phase !== 'over') return;
       for (const p of g.players) { p.score = 0; p.played = 0; p.judged = 0; }
-      Object.assign(g, { round: 0, pairs: {}, mains: [], judge: null, history: [], winners: null, tiebreak: false });
+      Object.assign(g, { round: 0, pairs: {}, mains: [], judge: null, history: [], winners: null, tiebreak: false, ended: false });
       toBreak(g, env, null);
     },
   };
@@ -330,7 +339,7 @@
       n: tryNo(g), worth: worth(g, tryNo(g)),
       mains: g.mains, next: g.next || null, ready: g.ready,
       locked: Object.keys(g.words), yourWord: g.words[me.id] || null,
-      history: g.history, result: g.result, winners: g.winners, tiebreak: g.tiebreak,
+      history: g.history, result: g.result, winners: g.winners, tiebreak: g.tiebreak, ended: !!g.ended,
       judge: g.judge || null, nextJudge: g.nextJudge || null,
       canCount: me.id === ruler(g) && canCount(g),
       msLeft: g.deadline === null ? null : Math.max(0, g.deadline - now),
