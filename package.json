@@ -1,0 +1,8 @@
+{
+  "name": "bird-is-the-word",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A party word-matching game played on everyone's own phone",
+  "scripts": { "start": "node server.js", "test": "node --test" },
+  "engines": { "node": ">=18" }
+}

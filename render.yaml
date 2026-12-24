@@ -1,0 +1,9 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: bird-is-the-word
+    runtime: node
+    plan: free # sleeps after 15 quiet minutes; "starter" is paid and stays awake
+    buildCommand: "true"
+    startCommand: node server.js
+    healthCheckPath: /
