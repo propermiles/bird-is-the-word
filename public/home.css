@@ -108,3 +108,5 @@ html{height:auto;scroll-behavior:smooth;scroll-padding-top:68px}
   .flock .chick{width:70px;height:64px;font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.foot .credit{flex-basis:100%;min-height:0;padding:10px 0 0;font-size:16px}
+.foot .credit a{display:inline;padding:0;text-decoration:underline}
