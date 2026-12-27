@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bird Is the Word: a free party word game</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Free to play. Two players try to say the same word while everyone else bets on what they’ll say. No app, no accounts, just everyone’s phones.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Bird Is the Word">
+<meta property="og:description" content="A free party word game. Two players try to say the same word while everyone else bets on what they’ll say.">
+<meta name="theme-color" content="#ffcb1f">
+<link rel="icon" href="/icon.svg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/home.css">
+</head>
+<body class="home">
+<header class="nav">
+  <a class="logo" href="/"><img src="/icon.svg" alt="" width="40" height="40">Bird Is the Word</a>
+  <nav aria-label="Sections"><a href="#how">How to play</a><a href="#scoring">Scoring</a><a href="#rules">Rules</a></nav>
+  <a class="btn go" href="/new">Create game</a>
+</header>
+<main>
+<section class="band hero-band" id="top">
+  <h1>Bird Is the Word</h1>
+  <div class="stage">
+    <div class="who a"><div class="bub bird" data-bird id="hero-a"><div class="word">apple</div></div></div>
+    <div class="pitch">
+      <p class="lead">Two players try to say the same word. Everyone else bets on what they’ll say.</p>
+      <a class="btn" href="/new">Create game</a>
+      <p class="free"><b>Free to play</b> No app and no accounts. Just everyone’s phones.</p>
+    </div>
+    <div class="who b"><div class="bub bird" data-bird id="hero-b"><div class="word">beach</div></div></div>
+  </div>
+  <div class="caption"><p id="hero-say">Try 1: apple and beach. Not the same!</p><button class="mini" id="hero-again" hidden>Watch again</button></div>
+</section>
+
+<section class="band paper" id="how">
+  <div class="step">
+    <div class="copy"><p class="n">Step 1</p><h2>Get everyone in</h2>
+      <p>One person creates the game and types in the names. Every player gets their own link, with a code to scan.</p>
+      <p>Once the last phone is in, the game starts by itself.</p></div>
+    <div class="art"><div class="mock" aria-hidden="true">
+      <p class="mock-title">Get everyone in</p>
+      <ul><li><b>Maya</b><span>In</span></li><li><b>Sam</b><span>In</span></li><li><b>Priya</b><span>In</span></li><li><b>Theo</b></li></ul>
+      <div class="code" id="code"></div><p class="center"><b>Theo, scan this</b></p></div></div>
+  </div>
+</section>
+
+<section class="band pink">
+  <div class="step flip">
+    <div class="copy"><p class="n">Step 2</p><h2>Two players each pick a word</h2>
+      <p>The game chooses the pair, and it changes every round. Each of them secretly types any word they like.</p>
+      <p>Nobody sees anything until both words are locked in.</p></div>
+    <div class="art duo">
+      <div class="who a"><div class="bub bird" data-bird data-m="smug"><div class="word hush">? ? ?</div></div><b>Maya<small>Locked in</small></b></div>
+      <div class="who b"><div class="bub bird" data-bird><div class="word hush">? ? ?</div></div><b>Sam<small>Thinking</small></b></div></div>
+  </div>
+</section>
+
+<section class="band sun">
+  <div class="wide">
+    <div class="copy"><p class="n">Step 3</p><h2>Now meet in the middle</h2>
+      <p>Both words are shown. They almost never match the first time, so the pair looks at those two words and tries to say the same thing next. They get 10 tries.</p></div>
+    <ol class="chain">
+      <li><h3>Try 1</h3><div class="pairs"><span class="p1">apple</span><span class="p2">beach</span></div><p>Not even close.</p></li>
+      <li><h3>Try 2</h3><div class="pairs"><span class="p1">lunch</span><span class="p2">sand</span></div><p>Lunch at the beach. Getting warmer.</p></li>
+      <li class="hit"><h3>Try 3</h3><div class="pairs"><span class="p1">sandwich</span><span class="p2">sandwich</span></div><p class="yell">SANDWICH IS THE WORD!</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band sky">
+  <div class="wide">
+    <div class="copy"><p class="n">Step 4</p><h2>Everyone else bets from the side</h2>
+      <p>Not in the pair? You’re still playing. On every try, guess a word you think one of them will say.</p></div>
+    <ul class="wire">
+      <li style="--c:#ff8ac2"><p>On try 2, I bet “sand”</p><div class="chick bird" data-bird></div><b>Priya</b><span><strong>+1</strong> One of them said it</span></li>
+      <li style="--c:#0c8f6b"><p>On try 3, I bet “sandwich”</p><div class="chick bird" data-bird data-m="cheer"></div><b>Theo</b><span><strong>+3</strong> They both said it</span></li>
+      <li style="--c:#8b4a1f"><p>On try 3, I bet “seagull”</p><div class="chick bird" data-bird></div><b>Jo</b><span><strong>0</strong> Nobody said it</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="band ink" id="judge">
+  <div class="step">
+    <div class="copy"><p class="n">Step 5</p><h2>The judge settles arguments</h2>
+      <p>Each round, one side player also wears the wig. If two answers are nearly the same, the judge decides whether it counts.</p>
+      <p>Go on, you be the judge.</p></div>
+    <div class="art court">
+      <div class="chick bird" data-bird="wig" style="--c:#ff8ac2"></div>
+      <div class="pairs"><span class="p1">couch</span><span class="p2">sofa</span></div>
+      <button class="btn" id="rule">Close enough!</button>
+      <p class="yell" id="ruling" role="status"></p></div>
+  </div>
+</section>
+
+<section class="band red" id="scoring">
+  <div class="wide">
+    <div class="copy"><p class="n">Step 6</p><h2>First to 30 points wins</h2>
+      <p>The faster the pair matches, the more they each get. Then two new players step up, and you go again until somebody reaches 30.</p></div>
+    <ol class="ladder" id="ladder" aria-label="Points each for a match, by try"></ol>
+    <p class="under">Points each for a match, on try 1 to try 10. Maya and Sam matched on try 3, so they get 8 each.</p>
+  </div>
+</section>
+
+<section class="band paper" id="rules">
+  <div class="wide">
+    <h2>House rules</h2>
+    <dl class="rules">
+      <div><dt>No repeats</dt><dd>Once a word is said, it’s gone for the round. You can’t say “pizza” until your partner caves.</dd></div>
+      <div><dt>No gluing words together</dt><dd>“Apple” and “sauce” can’t become “apple sauce”. You can allow it when you create the game.</dd></div>
+      <div><dt>Small stuff doesn’t matter</dt><dd>Capitals, spaces and simple plurals still count as the same word.</dd></div>
+      <div><dt>2 to 12 players</dt><dd>It’s best with four or more, so there’s a side to bet from. With only two, you play as a team.</dd></div>
+      <div><dt>Change what you like</dt><dd>Set the number of tries, the points to win and what side bets pay.</dd></div>
+      <div><dt>Free to play</dt><dd>Nothing to install and nothing to sign up for. Any phone with a web browser works.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="band sun last">
+  <h2>Everyone got their phone?</h2>
+  <a class="btn" href="/new">Create game</a>
+  <p><b>Free to play</b></p>
+  <div class="flock" id="flock" aria-hidden="true"></div>
+</section>
+</main>
+<footer class="foot"><b>Bird Is the Word</b><a href="#how">How to play</a><a href="#scoring">Scoring</a><a href="#rules">Rules</a></footer>
+<script src="/qrcode.js"></script>
+<script src="/engine.js"></script>
+<script src="/ui.js"></script>
+<script src="/home.js"></script>
+</body>
+</html>

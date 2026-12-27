@@ -39,6 +39,8 @@ window.UI = (() => {
     <div class="who ${side}"><div class="bub bird"${mood(m)}>${TUFT}${WINGS}${FACE}${w ? word(w) : ''}</div>
     <b>${esc(name)}${status ? `<small>${status}</small>` : ''}</b></div>`;
   const pairBird = (inside) => `<div class="nest"><div class="bub bird" data-m="cheer">${TUFT}${WINGS}<div class="pair">${FACE}<div class="b">${FACE}</div></div>${inside}</div></div>`;
+  // Turns a plain element into a bird, keeping whatever it says.
+  const dress = (el, judge) => el.insertAdjacentHTML('afterbegin', (judge ? WIG : TUFT) + WINGS + FACE);
   const shout = (w) => `${String(w).toUpperCase()} IS THE WORD!`;
   // Letters bounce one after another; words stay whole when the line wraps.
   const wave = (text) => {
@@ -111,23 +113,17 @@ window.UI = (() => {
   }
 
   // ---------- create a game ----------
-  function home(root, { names, onCreate, open = false }) {
+  function home(root, { names, onCreate }) {
     let rows = names ? [...names] : ['', '', '', ''];
     const S = { ...Engine.DEFAULTS };
     let error = '', busy = false;
-    const example = ['apple', 'sauce'];
     const rule = (key, title, hint) => {
       const [lo, hi] = Engine.LIMITS[key];
       return `<label class="rule"><span><b>${title}</b><small>${hint}</small></span>
         <input class="field" id="rule-${key}" type="number" inputmode="numeric" min="${lo}" max="${hi}" value="${S[key]}" data-rule="${key}"></label>`;
     };
     function draw() {
-      paint(root, !open ? `<div class="screen" data-k="home"><div class="hero">
-        <div class="duo">${bubble('a', example[0], '')}${bubble('b', example[1], '')}</div>
-        <h1 class="title">${Engine.NAME}</h1>
-        <p class="sub">Two players try to land on the same word. Everyone else bets on what they’ll say.</p>
-        <button class="btn" data-do="open">Create game</button></div></div>`
-      : `<form class="screen form" data-k="form" novalidate>
+      paint(root, `<form class="screen form" data-k="form" novalidate>
         <h1 class="title">New game</h1>
         <section class="card"><h2>Who’s playing?</h2>
           ${rows.map((n, i) => `<div class="row"><input class="field" id="name-${i}" data-name="${i}" maxlength="16" autocomplete="off" aria-label="Player ${i + 1}" placeholder="${i ? `Player ${i + 1}` : 'You (the host)'}" value="${esc(n)}">
@@ -151,14 +147,12 @@ window.UI = (() => {
     root.onclick = (e) => {
       const b = e.target.closest('[data-do]');
       if (!b) return;
-      if (b.dataset.do === 'open') open = true;
       if (b.dataset.do === 'more') rows.push('');
       if (b.dataset.do === 'drop') {
         rows.splice(b.dataset.i, 1);
         root.querySelectorAll('[data-name]').forEach((f, i) => { if (i < rows.length) f.value = rows[i]; });
       }
       draw();
-      if (b.dataset.do === 'open') scrollTo(0, 0);
       if (b.dataset.do === 'more') root.querySelector(`[data-name="${rows.length - 1}"]`).focus();
     };
     root.onsubmit = async (e) => {
@@ -299,7 +293,7 @@ window.UI = (() => {
       const best = v.winners.map(P)[0] || '';
       return `${top('Game over')}<div class="one">${pairBird(word(none ? 'Squawk' : duo ? 'Same!' : v.winners.length > 1 ? 'Tie!' : best))}</div>
         <h1 class="title center">${head}</h1>${board()}
-        ${v.host ? '<button class="btn" data-do="act" data-type="again">Play again</button><a class="btn light center" href="/" data-new>Set up a new game</a>' : `<p class="sub center">${esc(P(v.hostId))} can start another game.</p>`}`;
+        ${v.host ? '<button class="btn" data-do="act" data-type="again">Play again</button><a class="btn light center" href="/new" data-new>Set up a new game</a>' : `<p class="sub center">${esc(P(v.hostId))} can start another game.</p>`}`;
     }
 
     function menuSheet() {
@@ -409,5 +403,5 @@ window.UI = (() => {
       offline(msg) { lost = msg; draw(); },
     };
   }
-  return { home, phone };
+  return { home, phone, dress, confetti };
 })();
