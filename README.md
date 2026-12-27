@@ -21,6 +21,7 @@ Games are saved to `games.json` (or `DATA_FILE`) and deleted after 24 hours with
 
 - `public/engine.js`: rules, scoring and the game's name (`NAME`)
 - `server.js`: links, live updates, saving
+- `public/home.html`, `home.css`, `home.js`: the front page at `/`. **Create game** goes to `/new`. Its text states the default rules, so update it if those change
 - `public/ui.js`, `public/style.css`: screens
 - The judge, moods and bird antics are in `public/ui.js` (`ANTICS`) and `public/style.css`
 - `npm test`: rule tests

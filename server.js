@@ -168,7 +168,8 @@ const server = http.createServer(async (req, res) => {
       return json(res, 404, { error: 'Not found.' });
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { error: 'Not allowed.' });
-    if (url.pathname === '/' || seg[0] === 'p') return sendFile(res, STATIC.get('/index.html'));
+    if (url.pathname === '/') return sendFile(res, STATIC.get('/home.html'));
+    if (url.pathname === '/new' || seg[0] === 'p') return sendFile(res, STATIC.get('/index.html'));
     const file = STATIC.get(url.pathname);
     return file ? sendFile(res, file) : json(res, 404, { error: 'Not found.' });
   } catch (e) {
